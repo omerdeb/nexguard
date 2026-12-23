@@ -72,6 +72,7 @@ def block(ip_text: str, minutes: str | int) -> tuple[bool, str]:
         mins = int(minutes)
     except ValueError:
         return False, "Geçerli bir IP adresi ve süre girin."
+    ip = defense.canonical_ip(ip) or ip
     if not 1 <= mins <= 1440:
         return False, "Süre 1 ile 1440 dakika arasında olmalı."
     if not defense.blockable(ip):
@@ -82,7 +83,9 @@ def block(ip_text: str, minutes: str | int) -> tuple[bool, str]:
 
 
 def unblock(ip_text: str) -> tuple[bool, str]:
-    ip = (ip_text or "").strip()
+    ip = defense.canonical_ip((ip_text or "").strip())
+    if not ip:
+        return False, "Bu IP engel listesinde değil."
     if defense.unblock(ip):
         db.log_event("savunma", "info", f"Engel kaldırıldı: {ip}")
         return True, f"{ip} engeli kaldırıldı."
