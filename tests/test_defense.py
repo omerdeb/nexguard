@@ -162,6 +162,27 @@ def test_block_unblock_and_clear(env):
     assert oct(defense.want_path().stat().st_mode & 0o777) == "0o600"
 
 
+def test_block_normalizes_and_deduplicates_addresses(env):
+    assert defense.block([("::ffff:8.8.4.4", "mapped"), ("8.8.4.4", "same")]) == ["8.8.4.4"]
+    assert set(defense.load_blocks()) == {"8.8.4.4"}
+    assert defense.unblock("::ffff:808:404")
+    assert not defense.unblock("8.8.4.4")
+
+
+def test_load_blocks_normalizes_legacy_entries(env):
+    now = time.time()
+    defense.want_path().write_text(json.dumps({"active": True, "block": [
+        {"ip": "::ffff:8.8.4.4", "until": now + 600, "why": "longer"},
+        {"ip": "8.8.4.4", "until": now + 300, "why": "shorter"},
+        {"ip": "2001:4860:4860:0:0:0:0:8888", "until": now + 300},
+    ]}))
+    blocks = defense.load_blocks(now)
+    assert set(blocks) == {"8.8.4.4", "2001:4860:4860::8888"}
+    assert blocks["8.8.4.4"]["why"] == "longer"
+    assert defense.unblock("2001:4860:4860::8888")
+    assert defense.unblock("::ffff:8.8.4.4")
+
+
 def test_on_attack_respects_switch(env):
     assert defense.on_attack([("1.2.3.4", 999)], 300, None) == []
     db.set_setting("defense.autoblock", "1")
