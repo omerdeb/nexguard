@@ -62,6 +62,19 @@ def parse_allowlist(text: str) -> tuple[list[str], str | None]:
     return items, None
 
 
+def canonical_ip(ip: str) -> str | None:
+    """Return a canonical address, unmapping IPv4-mapped IPv6 addresses."""
+    if not isinstance(ip, str):
+        return None
+    try:
+        address = ipaddress.ip_address(ip.strip())
+    except ValueError:
+        return None
+    if address.version == 6 and address.ipv4_mapped:
+        address = address.ipv4_mapped
+    return str(address)
+
+
 def blockable(ip: str, allow: list | None = None) -> bool:
     """Yalnızca genel (internetten gelebilen) ve izin listesinde olmayan adresler engellenir."""
     try:
@@ -94,9 +107,13 @@ def load_blocks(now: float | None = None) -> dict[str, dict]:
     out = {}
     for e in data.get("block", []) if isinstance(data, dict) else []:
         try:
-            if float(e["until"]) > now and blockable(e["ip"], allow=[]):
-                out[str(e["ip"])] = {"ip": str(e["ip"]), "until": float(e["until"]),
-                                     "why": str(e.get("why", ""))[:120], "auto": bool(e.get("auto"))}
+            ip = canonical_ip(e["ip"])
+            until = float(e["until"])
+            if ip and until > now and blockable(ip, allow=[]):
+                # Legacy files may contain several spellings of the same address.
+                if ip not in out or until > out[ip]["until"]:
+                    out[ip] = {"ip": ip, "until": until, "why": str(e.get("why", ""))[:120],
+                               "auto": bool(e.get("auto"))}
         except (KeyError, TypeError, ValueError):
             continue
     return out
@@ -123,7 +140,8 @@ def block(ips: list[tuple[str, str]], ttl: int = BLOCK_TTL, auto: bool = False) 
     with _lock:
         blocks = load_blocks(now)
         for ip, why in ips:
-            if not blockable(ip, allow):
+            ip = canonical_ip(ip)
+            if not ip or not blockable(ip, allow):
                 continue
             if ip not in blocks:
                 added.append(ip)
@@ -136,6 +154,9 @@ def block(ips: list[tuple[str, str]], ttl: int = BLOCK_TTL, auto: bool = False) 
 
 
 def unblock(ip: str) -> bool:
+    ip = canonical_ip(ip)
+    if not ip:
+        return False
     with _lock:
         blocks = load_blocks()
         if ip not in blocks:
