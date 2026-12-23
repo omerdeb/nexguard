@@ -1,11 +1,29 @@
 """IP detay çekmecesi: /api/ip ve /api/ip/{işlem} uçları."""
-from nexguard import db, defense
+import pytest
+
+from nexguard import db, defense, ipdetail
 from nexguard.modules import tuzak
 from tests.conftest import csrf_from, do_login
 
 AUTH = ["2026-11-20T10:00:00+0300 h sshd[1]: Failed password for root from 198.18.0.9 port 1 ssh2",
         "2026-11-20T10:00:01+0300 h sshd[1]: Failed password for invalid user <script>x</script> from 8.8.4.4 port 2 ssh2",
         "2026-11-20T10:00:02+0300 h sshd[1]: Failed password for admin from 8.8.4.4 port 3 ssh2"]
+
+
+@pytest.mark.parametrize(("spelling", "canonical"), [
+    ("::ffff:8.8.4.4", "8.8.4.4"),
+    ("2001:4860:4860:0:0:0:0:8888", "2001:4860:4860::8888"),
+])
+def test_block_and_allow_use_canonical_addresses(env, spelling, canonical):
+    assert ipdetail.block(spelling, 60)[0]
+    assert canonical in defense.load_blocks()
+    assert ipdetail.detail(canonical)["block"] is not None
+    assert ipdetail.allow(spelling)[0]
+    assert canonical not in defense.load_blocks()
+    assert ipdetail.allow(canonical, False)[0]
+    assert ipdetail.block(canonical, 60)[0]
+    assert ipdetail.unblock(spelling)[0]
+    assert not defense.load_blocks()
 
 
 def _quiet(monkeypatch):
