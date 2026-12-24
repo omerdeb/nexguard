@@ -39,6 +39,44 @@ def test_ddos_page_renders_and_thresholds_validate(env):
     assert db.get_setting("ddos.rx_pps.warn") == "10"
 
 
+def test_ddos_page_ip_links_and_threshold_aria_labels(env, monkeypatch):
+    import re
+    import time
+    from collections import deque
+    from nexguard.modules import ddos
+
+    client, _ = env
+    do_login(client)
+
+    def sensor_snapshot():
+        return {"state": "hazır", "age": 1, "data": {
+            "ts": time.time(), "captured": 1000, "scale": 1.0, "syn_pps": 10.0,
+            "proto": {k: {"pps": 1.0, "mbps": 0.1} for k in ("tcp", "udp", "icmp", "other")},
+            "top": {"udp": [["198.51.100.7", 900.0, 0.5, ""]]}, "spoof": {},
+        }}
+
+    monkeypatch.setattr(ddos.sensor, "read", sensor_snapshot)
+    monkeypatch.setattr(ddos.monitor, "history", deque([
+        ddos.Sample(ts=time.time(), top_ips=[("203.0.113.10", 12)], per_ip=[("203.0.113.10", 12)])
+    ]))
+    page = client.get("/m/ddos").text
+    assert '<button type="button" class="ip-link" data-ip="203.0.113.10">203.0.113.10</button>' in page
+    assert '<button type="button" class="ip-link" data-ip="198.51.100.7">198.51.100.7</button>' in page
+    assert 'href="/kaynak?ip=198.51.100.7">Araştır</a>' in page
+    for name, (_, _, unit) in ddos.DEFAULTS.items():
+        label = ddos.LABELS[name]
+        assert f'aria-label="{label} uyarı eşiği ({unit})"' in page
+        assert f'aria-label="{label} saldırı eşiği ({unit})"' in page
+    assert 'style="' not in page and "<script>" not in page and re.search(r"\son[a-z]+\s*=", page) is None
+
+    # Coğrafya özeti yoksa top_ips tablosundaki IP'ler de tıklanabilir olmalı.
+    monkeypatch.setattr(ddos.monitor, "history", deque([
+        ddos.Sample(ts=time.time(), top_ips=[("192.0.2.5", 9)], per_ip=[])
+    ]))
+    page = client.get("/m/ddos").text
+    assert '<button type="button" class="ip-link" data-ip="192.0.2.5">192.0.2.5</button>' in page
+
+
 def test_notify_settings_validation_and_secret_not_echoed(env):
     client, _ = env
     do_login(client)

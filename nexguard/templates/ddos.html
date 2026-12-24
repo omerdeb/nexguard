@@ -58,10 +58,10 @@
   {% for c in data.geo.countries %}<tr><td>{{ c.country }}</td><td>{{ c.ips }}</td><td>{{ c.n }}</td><td>{{ "%d"|format(100 * c.anon / c.n) if c.n else 0 }}%</td></tr>{% endfor %}</tbody></table></div>
   <details><summary>IP ayrıntıları</summary>
   <div class="tscroll"><table><thead><tr><th>IP</th><th>Bağlantı</th><th>Ülke</th><th>Ağ</th><th>İşaret</th></tr></thead><tbody>
-  {% for r in data.geo.sources %}<tr><td>{{ r.ip }}</td><td>{{ r.n }}</td><td>{{ r.country }}</td><td>{% if r.asn %}AS{{ r.asn }} {{ r.org }}{% else %}-{% endif %}</td><td>{{ r.flags | join(", ") if r.flags else "-" }}</td></tr>{% endfor %}</tbody></table></div></details>
+  {% for r in data.geo.sources %}<tr><td><button type="button" class="ip-link" data-ip="{{ r.ip }}">{{ r.ip }}</button></td><td>{{ r.n }}</td><td>{{ r.country }}</td><td>{% if r.asn %}AS{{ r.asn }} {{ r.org }}{% else %}-{% endif %}</td><td>{{ r.flags | join(", ") if r.flags else "-" }}</td></tr>{% endfor %}</tbody></table></div></details>
 {% elif data.last.top_ips %}
   <div class="tscroll"><table><thead><tr><th>IP</th><th>Bağlantı</th></tr></thead><tbody>
-  {% for ip, n in data.last.top_ips %}<tr><td>{{ ip }}</td><td>{{ n }}</td></tr>{% endfor %}</tbody></table></div>
+  {% for ip, n in data.last.top_ips %}<tr><td><button type="button" class="ip-link" data-ip="{{ ip }}">{{ ip }}</button></td><td>{{ n }}</td></tr>{% endfor %}</tbody></table></div>
 {% else %}<p class="muted">Dışarıdan bağlantı yok.</p>{% endif %}
 {% if not data.geo_status.installed %}<p class="muted small">Ülke ve ağ bilgisi için <a href="/m/geoip">Coğrafya</a> veritabanını kurun.</p>{% endif %}
 {% else %}<p class="muted">Henüz örnek yok; izleyici 5 sn'de bir ölçer.</p>{% endif %}</section>
@@ -83,7 +83,7 @@
   <tr><td>TCP SYN (yeni)</td><td>{{ "%.0f"|format(sn.data.syn_pps) }}</td><td>-</td></tr></tbody></table></div>
   {% if data.flood %}
   <div class="tscroll mt"><table><thead><tr><th>IP</th><th>Tür</th><th>paket/sn</th><th>Ülke</th><th>Ağ</th><th>İşaret</th><th>Sahte mi?</th><th></th></tr></thead><tbody>
-  {% for r in data.flood %}<tr><td>{{ r.ip }}</td><td>{{ r.proto | upper }}</td><td>{{ "%.0f"|format(r.pps) }}</td><td>{{ r.country }}</td><td>{% if r.asn %}AS{{ r.asn }} {{ r.org }}{% else %}-{% endif %}</td><td>{{ r.flags | join(", ") if r.flags else "-" }}</td><td>{% if r.spoof %}<span class="tag warn">{{ r.spoof }}</span>{% else %}<span class="muted small">gerçek görünüyor</span>{% endif %}</td><td><a href="/kaynak?ip={{ r.ip | urlencode }}">Araştır</a></td></tr>{% endfor %}</tbody></table></div>
+  {% for r in data.flood %}<tr><td><button type="button" class="ip-link" data-ip="{{ r.ip }}">{{ r.ip }}</button></td><td>{{ r.proto | upper }}</td><td>{{ "%.0f"|format(r.pps) }}</td><td>{{ r.country }}</td><td>{% if r.asn %}AS{{ r.asn }} {{ r.org }}{% else %}-{% endif %}</td><td>{{ r.flags | join(", ") if r.flags else "-" }}</td><td>{% if r.spoof %}<span class="tag warn">{{ r.spoof }}</span>{% else %}<span class="muted small">gerçek görünüyor</span>{% endif %}</td><td><a href="/kaynak?ip={{ r.ip | urlencode }}">Araştır</a></td></tr>{% endfor %}</tbody></table></div>
   {% set sp = sn.data.spoof %}
   {% if sp and sp.verdict %}<p class="alert-line"><strong>{{ sp.verdict }}.</strong> {{ sp.distinct | int }} farklı kaynak, paketlerin %{{ (sp.ttl_share * 100) | round | int }}'i TTL {{ sp.ttl_top | int }} ile geliyor. Bu adresleri engellemek saldırıyı durdurmaz; Savunma sayfasından sağlayıcıya kaynakta süzme isteği gönderin.</p>
   {% else %}<p class="muted small">Sahte adres kontrolü: aynı adresin TTL'i dalgalanıyorsa, adres ayrılmış bir aralıktaysa ya da o adresin gerçek bağlantılarındaki hop sayısı tutmuyorsa satır işaretlenir. İşaretli kaynaklar otomatik engellenmez.{% if sp %} Bu örnekte {{ sp.distinct | int }} farklı sel kaynağı.{% endif %}</p>{% endif %}
@@ -103,8 +103,8 @@
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <div class="tscroll"><table><thead><tr><th>Metrik</th><th>Uyarı</th><th>Saldırı</th><th>Birim</th></tr></thead><tbody>
   {% for name, t in data.thresholds.items() %}<tr><td>{{ t.label }}</td>
-    <td><input name="{{ name }}_warn" type="number" min="1" value="{{ t.warn }}" required></td>
-    <td><input name="{{ name }}_attack" type="number" min="2" value="{{ t.attack }}" required></td><td class="muted">{{ t.unit }}</td></tr>{% endfor %}
+    <td><input name="{{ name }}_warn" type="number" min="1" value="{{ t.warn }}" aria-label="{{ t.label }} uyarı eşiği ({{ t.unit }})" required></td>
+    <td><input name="{{ name }}_attack" type="number" min="2" value="{{ t.attack }}" aria-label="{{ t.label }} saldırı eşiği ({{ t.unit }})" required></td><td class="muted">{{ t.unit }}</td></tr>{% endfor %}
   </tbody></table></div>
   <p><button>Kaydet</button></p>
 </form>
