@@ -1,4 +1,6 @@
 """IP detay çekmecesi: /api/ip ve /api/ip/{işlem} uçları."""
+import re
+
 import pytest
 
 from nexguard import db, defense, ipdetail
@@ -120,6 +122,10 @@ def test_drawer_markup_on_pages(env, monkeypatch):
     do_login(client)
     html = client.get("/m/harita").text
     assert 'id="drawer"' in html and "/static/detay.js" in html
+    drawer = re.search(r'<aside[^>]*id="drawer"[^>]*>', html).group()
+    for attr in ('role="dialog"', 'aria-modal="true"', 'aria-labelledby="dr-title"', " hidden"):
+        assert attr in drawer
+    assert 'id="dr-title"' in html
     assert "/static/kure3b.js" in html and 'data-mv="3d"' in html
     html = client.get("/m/tuzak").text
     assert 'data-ip="198.18.0.9"' in html or 'data-ip="8.8.4.4"' in html
