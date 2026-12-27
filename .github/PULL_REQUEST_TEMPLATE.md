@@ -14,6 +14,7 @@ Fixes #
 
 ## Checklist
 
+- [ ] I have starred this repository (required by [`.github/workflows/star-check.yml`](.github/workflows/star-check.yml))
 - [ ] Changes target `main` and stay focused on a single issue or improvement
 - [ ] `pytest -q` passes 100% offline with no external network requests or host state side effects
 - [ ] Templates and SVGs contain no inline `<script>` tags, `style=` attributes, or external CDNs (strict CSP preserved)
