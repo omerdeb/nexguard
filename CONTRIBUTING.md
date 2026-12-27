@@ -2,6 +2,10 @@
 
 Thank you for contributing to NexGuard! NexGuard is a local-first Linux server security panel designed so server telemetry stays on the host and administrators can read system state in seconds.
 
+## Before You Contribute (Star Requirement)
+
+All pull requests target the `main` branch. Before opening an external pull request, please **star this repository** on GitHub — external pull requests are automatically checked by [`.github/workflows/star-check.yml`](.github/workflows/star-check.yml) (`star-check`).
+
 ## Local Development Setup
 
 Requires Python 3.12+ (CI runs Python 3.12; also tested on 3.13).
