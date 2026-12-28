@@ -123,8 +123,11 @@ def main() -> int:
         return sensor.run()
 
     import uvicorn
+
+    from . import hatabildirim
     from .app import create_app
 
+    hatabildirim.start()
     uvicorn.run(
         create_app(),
         host=config.HOST,

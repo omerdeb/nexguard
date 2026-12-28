@@ -43,7 +43,7 @@ When you suspect an attack and open the panel, within seconds you see:
 
 - **Runs locally.** The panel listens on `127.0.0.1:8787` by default. Remote access goes through an SSH tunnel.
 - **No root needed.** System information is read from `/proc`, systemd and nftables.
-- **No data leaves the machine.** IP lookups run against a local database.
+- **No data leaves the machine by default.** IP lookups run against a local database. [Error reporting](#error-reporting-optional) is off unless you turn it on.
 - **Login:** username and password (argon2 hash), optional TOTP, CSRF protection, rate-limited login attempts.
 - **Suggests, never applies.** The panel shows the fix command; it does not run it.
 
@@ -101,6 +101,18 @@ This installs the packet sensor (`nexguard-sensor`), the block helper (`nexguard
 | `NEXGUARD_PORT` | `8787` | Panel port |
 | `NEXGUARD_DATA` | `~/.local/share/nexguard` | Database, session key and geography data |
 | `NEXGUARD_COWRIE_LOG` | empty | Path to the Cowrie JSON log; the honeypot module reads it |
+| `NEXGUARD_SENTRY_DSN` | empty | Sentry project DSN. Empty means error reporting is off |
+
+### Error reporting (optional)
+
+To get a report when the panel itself hits an unhandled error, install the SDK and set the DSN of **your own** Sentry project:
+
+```bash
+.venv/bin/pip install "sentry-sdk>=3,<4"
+NEXGUARD_SENTRY_DSN="https://...@....ingest.sentry.io/..." .venv/bin/python -m nexguard run
+```
+
+A report contains only the error type, the file names, functions and line numbers it passed through, the time and the NexGuard version. The error message, IP addresses, requests, cookies, variables, usernames and the host name are never included in the report. As with any HTTPS request, Sentry's servers do see the address the report comes from.
 
 ## Tests
 
