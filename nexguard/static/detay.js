@@ -240,7 +240,21 @@
   }
 
   document.getElementById("dr-close").addEventListener("click", close);
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && current) { e.preventDefault(); close(); } });
+  // Tab ve Shift+Tab açık çekmecenin içinde döner. İçerik sonradan geldiği için liste her basışta yeniden okunur.
+  function trapTab(e) {
+    var items = Array.prototype.filter.call(
+      root.querySelectorAll('a[href], button, input, select, textarea, [tabindex="0"]'),
+      function (x) { return !x.disabled && x.getClientRects().length; });
+    var edge = e.shiftKey ? items[0] : items[items.length - 1];
+    if (root.contains(document.activeElement) && document.activeElement !== edge) return;
+    e.preventDefault();
+    items[e.shiftKey ? items.length - 1 : 0].focus();
+  }
+  document.addEventListener("keydown", function (e) {
+    if (!current) return;
+    if (e.key === "Escape") { e.preventDefault(); close(); }
+    else if (e.key === "Tab") trapTab(e);
+  });
   document.addEventListener("click", function (e) {
     var t = e.target.closest && e.target.closest("[data-ip]");
     if (t) { e.preventDefault(); openIP(t.getAttribute("data-ip"), t); }
