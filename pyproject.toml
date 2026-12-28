@@ -6,6 +6,9 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
 
+[project.optional-dependencies]
+sentry = ["sentry-sdk>=3,<4"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
